@@ -1,0 +1,149 @@
+
+import java.awt.*;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.time.LocalDate;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
+class Transaction {
+
+    String type, category;
+    double amount;
+    LocalDate date;
+
+    Transaction(String type, String category, double amount) {
+        this.type = type;
+        this.category = category;
+        this.amount = amount;
+        this.date = LocalDate.now();
+    }
+}
+
+public class ExpenseTrackerGUI extends JFrame {
+
+    private DefaultTableModel tableModel;
+    private JLabel balanceLabel, incomeLabel, expenseLabel;
+    private double totalIncome = 0, totalExpense = 0;
+
+    public ExpenseTrackerGUI() {
+        setTitle("💰 Personal Expense Tracker");
+        setSize(800, 500);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+
+        // Layout
+        setLayout(new BorderLayout(10, 10));
+
+        // ===== Table =====
+        String[] cols = {"Date", "Type", "Category", "Amount"};
+        tableModel = new DefaultTableModel(cols, 0);
+        JTable table = new JTable(tableModel);
+        JScrollPane scrollPane = new JScrollPane(table);
+        add(scrollPane, BorderLayout.CENTER);
+
+        // ===== Bottom Panel (Summary) =====
+        JPanel summaryPanel = new JPanel(new GridLayout(1, 3));
+        summaryPanel.setBackground(new Color(230, 240, 250));
+
+        incomeLabel = new JLabel("Total Income: ₹0", JLabel.CENTER);
+        expenseLabel = new JLabel("Total Expense: ₹0", JLabel.CENTER);
+        balanceLabel = new JLabel("Balance: ₹0", JLabel.CENTER);
+
+        incomeLabel.setFont(new Font("Arial", Font.BOLD, 14));
+        expenseLabel.setFont(new Font("Arial", Font.BOLD, 14));
+        balanceLabel.setFont(new Font("Arial", Font.BOLD, 14));
+
+        summaryPanel.add(incomeLabel);
+        summaryPanel.add(expenseLabel);
+        summaryPanel.add(balanceLabel);
+        add(summaryPanel, BorderLayout.SOUTH);
+
+        // ===== Top Panel (Buttons) =====
+        JPanel topPanel = new JPanel();
+        JButton addIncomeBtn = new JButton("➕ Add Income");
+        JButton addExpenseBtn = new JButton("➖ Add Expense");
+        JButton exportBtn = new JButton("📂 Export Report");
+
+        // Make buttons attractive
+        Font btnFont = new Font("Arial", Font.BOLD, 13);
+        addIncomeBtn.setFont(btnFont);
+        addExpenseBtn.setFont(btnFont);
+        exportBtn.setFont(btnFont);
+
+        addIncomeBtn.setBackground(new Color(144, 238, 144));
+        addExpenseBtn.setBackground(new Color(255, 182, 193));
+        exportBtn.setBackground(new Color(173, 216, 230));
+
+        topPanel.add(addIncomeBtn);
+        topPanel.add(addExpenseBtn);
+        topPanel.add(exportBtn);
+        add(topPanel, BorderLayout.NORTH);
+
+        // ===== Actions =====
+        addIncomeBtn.addActionListener(e -> addTransaction("Income"));
+        addExpenseBtn.addActionListener(e -> addTransaction("Expense"));
+        exportBtn.addActionListener(e -> exportReport());
+    }
+
+    private void addTransaction(String type) {
+        String[] categories = {"Salary", "Food", "Transport", "Shopping", "Bills", "Others"};
+        String category = (String) JOptionPane.showInputDialog(
+                this, "Choose Category:", "Select Category",
+                JOptionPane.QUESTION_MESSAGE, null, categories, categories[0]);
+
+        if (category == null) {
+            return;
+        }
+
+        String amountStr = JOptionPane.showInputDialog(this, "Enter Amount (₹):");
+        if (amountStr == null || amountStr.isEmpty()) {
+            return;
+        }
+
+        double amount;
+        try {
+            amount = Double.parseDouble(amountStr);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Invalid Amount!", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        Transaction t = new Transaction(type, category, amount);
+        tableModel.addRow(new Object[]{t.date, t.type, t.category, "₹" + t.amount});
+
+        if (type.equals("Income")) {
+            totalIncome += amount;
+        } else {
+            totalExpense += amount;
+        }
+
+        updateSummary();
+    }
+
+    private void updateSummary() {
+        double balance = totalIncome - totalExpense;
+        incomeLabel.setText("Total Income: ₹" + totalIncome);
+        expenseLabel.setText("Total Expense: ₹" + totalExpense);
+        balanceLabel.setText("Balance: ₹" + balance);
+    }
+
+    private void exportReport() {
+        try (FileWriter writer = new FileWriter("ExpenseReport.csv")) {
+            writer.write("Date,Type,Category,Amount\n");
+            for (int i = 0; i < tableModel.getRowCount(); i++) {
+                writer.write(tableModel.getValueAt(i, 0) + ","
+                        + tableModel.getValueAt(i, 1) + ","
+                        + tableModel.getValueAt(i, 2) + ","
+                        + tableModel.getValueAt(i, 3) + "\n");
+            }
+            JOptionPane.showMessageDialog(this, "Report saved as ExpenseReport.csv");
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Error exporting file!");
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new ExpenseTrackerGUI().setVisible(true));
+    }
+}
